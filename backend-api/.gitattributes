@@ -1,0 +1,5 @@
+# Normalize line endings to LF across Windows and Linux CI/Biome
+* text=auto eol=lf
+
+# Shell scripts always LF
+*.sh text eol=lf

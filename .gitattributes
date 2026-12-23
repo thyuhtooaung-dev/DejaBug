@@ -1,0 +1,22 @@
+# Normalize line endings to LF across Windows and Linux CI/Biome
+* text=auto eol=lf
+
+# Shell scripts always LF
+*.sh text eol=lf
+
+# Windows scripts CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.pdf binary

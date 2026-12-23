@@ -8,13 +8,13 @@ This roadmap skips basic web-dev setup steps and focuses on **real RAG engineeri
 
 ## Phase 0 — Environment Setup (You)
 
-- [ ] Start PostgreSQL 16 with `pgvector` (`docker-compose.yml`, image `pgvector/pgvector:pg16`).
-- [ ] Enable extension: `CREATE EXTENSION IF NOT EXISTS vector;`
-- [ ] Install backend & frontend packages listed in [README.md](./README.md#6-packages-to-install).
-- [ ] Verify Ollama models are pulled locally:
+- [x] Start PostgreSQL 16 with `pgvector` (`docker-compose.yml`, image `pgvector/pgvector:pg16`).
+- [x] Enable extension: `CREATE EXTENSION IF NOT EXISTS vector;`
+- [x] Install backend & frontend packages listed in [README.md](./README.md#6-packages-to-install).
+- [x] Verify Ollama models are pulled locally:
   - `ollama pull qwen3.5:4b`
   - `ollama pull nomic-embed-text`
-- [ ] Create `backend-api/.env` (`DATABASE_URL`, `OLLAMA_BASE_URL=http://localhost:11434`, `OLLAMA_CHAT_MODEL=qwen3.5:4b`, `OLLAMA_EMBED_MODEL=nomic-embed-text`).
+- [x] Create `backend-api/.env` (`DB_*`, `OLLAMA_BASE_URL=http://localhost:11434`, `OLLAMA_CHAT_MODEL=qwen3.5:4b`, `OLLAMA_EMBED_MODEL=nomic-embed-text`).
 
 ---
 
@@ -22,10 +22,10 @@ This roadmap skips basic web-dev setup steps and focuses on **real RAG engineeri
 
 **RAG Concept:** Storing dense vectors (`vector(768)`) alongside structured metadata for hybrid retrieval.
 
-- [ ] Configure `drizzle.config.ts` and database provider in `backend-api/`.
-- [ ] Define the `bugs` table in Drizzle using `vector('embedding', { dimensions: 768 })`.
-- [ ] Add migration / push schema (`db:generate` / `db:push`) and verify the `vector` extension and column exist in Postgres.
-- [ ] Add HNSW cosine index (`vector_cosine_ops`) + B-tree index on `framework` + GIN index on `tags`.
+- [x] Configure `drizzle.config.ts` and database provider in `backend-api/`.
+- [x] Define the `bugs` table in Drizzle using `vector('embedding', { dimensions: 768 })`.
+- [x] Add migration / push schema (`db:generate` / `db:migrate`) and verify the `vector` extension and column exist in Postgres.
+- [x] Add HNSW cosine index (`vector_cosine_ops`) + B-tree index on `framework` + GIN index on `tags`.
 - **Checkpoint:** Can insert and read a test bug row with a `768`-dim float array in Drizzle Studio.
 
 ---

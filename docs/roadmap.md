@@ -34,18 +34,18 @@ This roadmap skips basic web-dev setup steps and focuses on **real RAG engineeri
 
 **RAG Concept:** Turning messy unstructured text (stack traces + fixes) into clean metadata + canonical embedding text, while respecting 6GB VRAM limits.
 
-- [ ] Build `OllamaService` using native `fetch()` with:
+- [x] Build `OllamaService` using native `fetch()` with:
   - `generateJson<T>()` (`format: "json"`, `think: false`, `keep_alive: "5m"`) + Zod validation
   - `embedText()` (`nomic-embed-text` → `number[768]`)
   - `streamChat()` (async generator reading Ollama's NDJSON stream from `/api/chat`)
   - Simple in-process mutex/queue (optional) so concurrent HTTP requests never overlap Ollama calls on 6GB VRAM.
-- [ ] Write the canonical embedding text builder (title + framework + tags + root cause + cleaned error + fix).
-- [ ] Implement `POST /bugs` (Ingest):
+- [x] Write the canonical embedding text builder (title + framework + tags + root cause + cleaned error + fix).
+- [x] Implement `POST /bugs` (Ingest):
   1. `await` `qwen3.5:4b` structured JSON extraction (`title`, `framework`, `root_cause`, `tags`, `explanation_my`).
   2. Validate with Zod.
   3. `await` `nomic-embed-text` embedding.
   4. Insert into `bugs` table.
-- [ ] Implement `GET /bugs`, `GET /bugs/:id`, and `DELETE /bugs/:id`.
+- [x] Implement `GET /bugs`, `GET /bugs/:id`, and `DELETE /bugs/:id`.
 - **Checkpoint:** Paste a real NestJS/Postgres error + fix; confirm Burmese explanation keeps technical terms in English and a `768`-dim vector is stored.
 
 ---

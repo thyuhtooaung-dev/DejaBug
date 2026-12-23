@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { BugsModule } from './bugs/bugs.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
+import { OllamaModule } from './ollama/ollama.module.js';
 
 @Module({
   imports: [
@@ -12,6 +14,8 @@ import { DatabaseModule } from './database/database.module.js';
       validate: validateEnv,
     }),
     DatabaseModule,
+    OllamaModule,
+    BugsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

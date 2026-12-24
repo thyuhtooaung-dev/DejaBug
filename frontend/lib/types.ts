@@ -50,3 +50,13 @@ export interface StreamRagAskHandlers {
   onDone: (payload: RagDonePayload) => void;
   onError: (message: string) => void;
 }
+
+export interface RelearnCard {
+  bugId: number;
+  title: string;
+  framework: string;
+  question: string;
+  hint: string;
+  answer: string;
+  takeawayMy: string;
+}

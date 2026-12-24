@@ -1,4 +1,4 @@
-import { BugsListClient } from "@/components/bugs-list-client";
+import { BugsListClient } from "@/components/bugs/bugs-list-client";
 
 export default function BugsPage() {
   return <BugsListClient />;

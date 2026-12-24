@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BugDetailClient } from "@/components/bug-detail-client";
+import { BugDetailClient } from "@/components/bugs/bug-detail-client";
 
 async function BugDetailLoader({
   params,

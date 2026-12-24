@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
-import { Navbar } from "@/components/navbar";
+import { SidebarNav } from "@/components/layout/sidebar-nav";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DejaBug — Personal Bug Knowledge Base",
+  title: "dejabug — local rag bug ledger",
   description:
-    "Local-first RAG developer knowledge base powered by NestJS, pgvector, and Ollama.",
+    "Private local-first developer bug knowledge base powered by NestJS, pgvector, and Ollama.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,18 +27,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-background text-foreground">
+      <body className="flex min-h-full flex-col bg-background text-foreground md:flex-row">
         <Suspense
           fallback={
-            <header className="h-14 border-b border-border/70 bg-background/85" />
+            <aside className="hidden w-[224px] shrink-0 border-r border-sidebar-border bg-sidebar md:block" />
           }
         >
-          <Navbar />
+          <SidebarNav />
         </Suspense>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
-          {children}
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+          <div className="mx-auto w-full max-w-5xl">{children}</div>
         </main>
-        <Toaster richColors position="bottom-right" />
+        <Toaster
+          theme="dark"
+          position="bottom-right"
+          toastOptions={{
+            className:
+              "!rounded-[4px] !border !border-border !bg-popover !text-foreground !font-sans !text-xs",
+          }}
+        />
       </body>
     </html>
   );

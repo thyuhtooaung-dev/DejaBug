@@ -4,6 +4,7 @@ import type {
   PublicBug,
   RagCitation,
   RagDonePayload,
+  RelearnCard,
   StreamRagAskHandlers,
 } from "./types";
 
@@ -67,6 +68,22 @@ export async function deleteBug(
     throw new Error(await parseErrorMessage(response));
   }
   return (await response.json()) as { deleted: true; id: number };
+}
+
+export async function generateRelearnCards(params: {
+  count?: number;
+  framework?: Framework;
+}): Promise<RelearnCard[]> {
+  const response = await fetch(`${API_BASE_URL}/relearn/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response));
+  }
+  const data = (await response.json()) as { cards?: RelearnCard[] };
+  return Array.isArray(data.cards) ? data.cards : [];
 }
 
 function dispatchSseBlock(rawBlock: string, handlers: StreamRagAskHandlers) {

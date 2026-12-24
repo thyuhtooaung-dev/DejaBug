@@ -116,7 +116,7 @@ export class OllamaService {
     });
   }
 
-  async *steamChat(
+  async *streamChat(
     messages: ChatMessage[],
     signal?: AbortSignal,
   ): AsyncGenerator<string> {

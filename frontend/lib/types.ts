@@ -1,0 +1,52 @@
+export const FRAMEWORKS = [
+  "nestjs",
+  "nextjs",
+  "laravel",
+  "postgres",
+  "docker",
+  "other",
+] as const;
+
+export type Framework = (typeof FRAMEWORKS)[number];
+
+export interface PublicBug {
+  id: number;
+  title: string;
+  framework: string;
+  project: string | null;
+  errorLog: string;
+  solution: string;
+  notes: string | null;
+  rootCause: string;
+  explanationMy: string;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateBugPayload {
+  errorLog: string;
+  solution: string;
+  project?: string;
+  notes?: string;
+}
+
+export interface RagCitation {
+  id: number;
+  title: string;
+  framework: string;
+  tags: string[];
+  score: number;
+}
+
+export interface RagDonePayload {
+  grounded: boolean;
+  latencyMs: number;
+}
+
+export interface StreamRagAskHandlers {
+  onCitations: (citations: RagCitation[]) => void;
+  onToken: (delta: string) => void;
+  onDone: (payload: RagDonePayload) => void;
+  onError: (message: string) => void;
+}

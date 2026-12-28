@@ -167,6 +167,12 @@ export class OllamaService {
           }
         }
       }
+      if (buffer.trim()) {
+        const chunk = JSON.parse(buffer.trim()) as OllamaChatResponse;
+        if (chunk.message?.content) {
+          yield chunk.message.content;
+        }
+      }
     } finally {
       release();
     }

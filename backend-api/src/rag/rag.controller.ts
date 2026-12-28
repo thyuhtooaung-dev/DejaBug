@@ -1,20 +1,20 @@
-import { OllamaService } from '../ollama/ollama.service.js';
+import { Body, Controller, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { BugsService } from './../bugs/bugs.service.js';
-import { Body, Controller, Post, Res, Req } from '@nestjs/common';
-import { AskRagDto } from './dto/ask-rag.dto.js';
+import { BugsService } from '../bugs/bugs.service.js';
+import { OllamaService } from '../ollama/ollama.service.js';
 import { buildGroundedRagPrompt } from './context-builder.util.js';
+import { AskRagDto } from './dto/ask-rag.dto.js';
 
 function writeSseEvent(res: Response, event: string, data: unknown): void {
   res.write(`event: ${event}\n`);
-  res.write(`dat: ${JSON.stringify(data)}\n\n`);
+  res.write(`data: ${JSON.stringify(data)}\n\n`);
 }
 
 @Controller('rag')
 export class RagController {
   constructor(
     private readonly bugsService: BugsService,
-    private readonly ollma: OllamaService,
+    private readonly ollama: OllamaService,
   ) {}
 
   @Post('ask')
@@ -46,14 +46,14 @@ export class RagController {
         framework: dto.framework,
       });
 
-      // threshold filtering + grounded prompt + citations
+      // Threshold filtering + grounded prompt + citations
       const prompt = buildGroundedRagPrompt(dto.query, candidates);
 
-      // Emit citations immediately BEFORE LLM start generating
+      // Emit citations immediately BEFORE LLM starts generating
       writeSseEvent(res, 'citations', prompt.citations);
 
       // Stream Ollama tokens chunk-by-chunk - sequential
-      for await (const delta of this.ollma.streamChat(
+      for await (const delta of this.ollama.streamChat(
         prompt.messages,
         abortController.signal,
       )) {

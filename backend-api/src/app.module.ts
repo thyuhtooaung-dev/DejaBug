@@ -6,6 +6,8 @@ import { BugsModule } from './bugs/bugs.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { DatabaseModule } from './database/database.module.js';
 import { OllamaModule } from './ollama/ollama.module.js';
+import { RagModule } from './rag/rag.module.js';
+import { RelearnModule } from './relearn/relearn.module.js';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { OllamaModule } from './ollama/ollama.module.js';
     DatabaseModule,
     OllamaModule,
     BugsModule,
+    RagModule,
+    RelearnModule,
   ],
   controllers: [AppController],
   providers: [AppService],

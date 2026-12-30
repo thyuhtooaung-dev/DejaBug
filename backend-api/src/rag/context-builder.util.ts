@@ -36,7 +36,7 @@ export function buildGroundedRagPrompt(
             'No relevant past bug fixes were found in the user knowledge base.',
             'Clearly state that you could not find a matching past bug fix in their saved records.',
             'Do NOT invent fake [BUG-X] citations.',
-            'Respond in the same language the user asked (Burmese or English), keeping technical terms and error codes in English.',
+            'Respond in the same language the user asked. If responding in Burmese, use short natural SPOKEN Burmese and keep ALL technical terms, error codes, and identifiers in English.',
           ].join('\n'),
         },
         {
@@ -81,7 +81,7 @@ export function buildGroundedRagPrompt(
           'Start with "Based on your past bug fixes..." (or natural Burmese equivalent if the user asked in Burmese).',
           'Cite exact record IDs inline like [BUG-1]. Never invent IDs that are not in the context.',
           'If the retrieved bugs only partially match, explain clearly what matches and what differs.',
-          'Keep technical terms, error codes, and code snippets in English.',
+          'Keep ALL technical terms, error codes, and code snippets in English. If responding in Burmese, use natural SPOKEN Burmese and do NOT translate technical phrases literally.',
           '',
           '=== RETRIEVED BUG FIXES ===',
           contextBlock,

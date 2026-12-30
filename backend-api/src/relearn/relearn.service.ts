@@ -52,7 +52,10 @@ export class RelearnService {
             '- question: short scenario-based question asking for the root cause and fix (do NOT give away the solution in the question)',
             '- hint: one brief nudge toward what to inspect',
             '- answer: concise technical root cause and fix in English',
-            '- takeaway_my: one memorable takeaway sentence in Burmese, keeping technical terms and error codes in English',
+            '- takeaway_my: 1 short memorable sentence in natural SPOKEN Burmese (max 30 words). Keep ALL technical terms, error codes, and identifiers in English; do NOT translate technical phrases literally.',
+            '',
+            'Example takeaway_my:',
+            '"package.json မှာ \\"type\\": \\"module\\" ဖွင့်ထားရင် relative import တိုင်း .js extension ထည့်ပေးရပါမယ်။"',
           ].join('\n'),
         },
         {

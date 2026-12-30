@@ -6,6 +6,7 @@ import type {
   RagDonePayload,
   RelearnCard,
   StreamRagAskHandlers,
+  UpdateBugPayload,
 } from "./types";
 
 export const API_BASE_URL =
@@ -49,6 +50,21 @@ export async function fetchBug(id: number): Promise<PublicBug> {
 export async function ingestBug(payload: CreateBugPayload): Promise<PublicBug> {
   const response = await fetch(`${API_BASE_URL}/bugs`, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response));
+  }
+  return (await response.json()) as PublicBug;
+}
+
+export async function updateBug(
+  id: number,
+  payload: UpdateBugPayload,
+): Promise<PublicBug> {
+  const response = await fetch(`${API_BASE_URL}/bugs/${id}`, {
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });

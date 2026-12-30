@@ -31,6 +31,18 @@ export interface CreateBugPayload {
   notes?: string;
 }
 
+export interface UpdateBugPayload {
+  title?: string;
+  framework?: Framework;
+  project?: string | null;
+  errorLog?: string;
+  solution?: string;
+  notes?: string | null;
+  rootCause?: string;
+  explanationMy?: string;
+  tags?: string[];
+}
+
 export interface RagCitation {
   id: number;
   title: string;
@@ -51,6 +63,17 @@ export interface StreamRagAskHandlers {
   onError: (message: string) => void;
 }
 
+export interface RagHistoryEntry {
+  id: string;
+  query: string;
+  framework: Framework | "all";
+  answer: string;
+  citations: RagCitation[];
+  grounded: boolean;
+  latencyMs: number | null;
+  createdAt: string;
+}
+
 export interface RelearnCard {
   bugId: number;
   title: string;
@@ -59,4 +82,12 @@ export interface RelearnCard {
   hint: string;
   answer: string;
   takeawayMy: string;
+}
+
+export type RecallRating = "again" | "hard" | "good" | "easy";
+
+export interface RelearnStats {
+  totalReviews: number;
+  lastReviewDate: string | null;
+  streakDays: number;
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import { BookOpen, Database, Plus, SearchCode } from "lucide-react";
+import { BookOpen, Database, Plus, Search, SearchCode } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { CommandPalette } from "./command-palette";
 
 const NAV_ITEMS = [
   { href: "/", label: "Ask", icon: SearchCode },
@@ -14,10 +16,13 @@ const NAV_ITEMS = [
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+
+      <aside className="sticky top-0 hidden h-screen w-[224px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
         <div className="flex h-14 items-center border-b border-sidebar-border px-4">
           <Link
             href="/"
@@ -30,7 +35,23 @@ export function SidebarNav() {
           </Link>
         </div>
 
-        <nav className="flex-1 space-y-0.5 p-2.5">
+        <div className="p-2.5 pb-1">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="flex h-8 w-full items-center justify-between rounded-[4px] border border-sidebar-border bg-background/70 px-2.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="h-3.5 w-3.5" />
+              <span>Quick jump...</span>
+            </span>
+            <kbd className="rounded-[2px] border border-border bg-secondary px-1 py-0.5 font-mono text-[9px] text-muted-foreground">
+              ⌘K
+            </kbd>
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-0.5 p-2.5 pt-1.5">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active =
               href === "/"
@@ -85,34 +106,44 @@ export function SidebarNav() {
             </span>
             DejaBug
           </Link>
-          <nav className="flex items-center gap-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-              const active =
-                href === "/"
-                  ? pathname === "/"
-                  : href === "/bugs"
-                    ? pathname === "/bugs" ||
-                      (pathname.startsWith("/bugs/") &&
-                        pathname !== "/bugs/new")
-                    : pathname === href;
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette"
+              className="rounded-[4px] p-1.5 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </button>
+            <nav className="flex items-center gap-1">
+              {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+                const active =
+                  href === "/"
+                    ? pathname === "/"
+                    : href === "/bugs"
+                      ? pathname === "/bugs" ||
+                        (pathname.startsWith("/bugs/") &&
+                          pathname !== "/bugs/new")
+                      : pathname === href;
 
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-xs",
-                    active
-                      ? "bg-sidebar-accent font-medium text-primary"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-xs",
+                      active
+                        ? "bg-sidebar-accent font-medium text-primary"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
         </div>
       </header>
     </>

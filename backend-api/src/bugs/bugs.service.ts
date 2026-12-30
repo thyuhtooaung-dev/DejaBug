@@ -3,10 +3,11 @@ import { desc, eq, sql } from 'drizzle-orm';
 import { DRIZZLE, type DrizzleDB } from '../database/database.module.js';
 import { bugs, PublicBug } from '../database/models/bug.model.js';
 import { ChatMessage, OllamaService } from '../ollama/ollama.service.js';
-import { bugAnalysisSchema } from './bug-analysis.schema.js';
+import { bugAnalysisSchema, FRAMEWORKS } from './bug-analysis.schema.js';
 import { buildBugEmbeddingText } from './bug-embedding.util.js';
 import { CreateBugDto } from './dto/create-bug.dto.js';
 import { SearchBugsDto } from './dto/search-bugs.dto.js';
+import { UpdateBugDto } from './dto/update-bug.dto.js';
 
 const publicBugColumns = {
   id: bugs.id,
@@ -59,13 +60,25 @@ export class BugsService {
       {
         role: 'system',
         content: [
-          'You are a senior software engineer documenting a bug fix for a developer knowledge base.',
+          'You are a senior software engineer documenting a bug fix for a Burmese developer.',
           'Return ONLY valid JSON with these exact keys:',
-          '- title: concise English title (max 10 words)',
+          '- title: concise English title (max 8 words)',
           '- framework: one of "nestjs", "nextjs", "laravel", "postgres", "docker", "other"',
-          '- root_cause: short technical root cause in English',
+          '- root_cause: short technical root cause in English (1 sentence)',
           '- tags: array of 2 to 5 lowercase keywords',
-          '- explanation_my: clear, concise explanation in Burmese, keeping technical terms, error codes, and identifiers in English',
+          '- explanation_my: 1 to 2 short sentences in natural SPOKEN Burmese (စကားပြောပုံစံ).',
+          '',
+          'Rules for explanation_my:',
+          '- Keep ALL technical terms, error codes, libraries, and concepts in English (e.g., eager loading, N+1 query, dependency injection, port conflict, prerender, migration, ESM, SSE).',
+          '- Do NOT translate technical phrases literally into Burmese.',
+          '- Use casual endings like "...ဖြစ်လို့ပါ", "...သုံးပါ", "...ပြင်လိုက်ပါ" instead of stiff formal endings.',
+          '- Be brief (max 45 words). Shorter sentences are clearer and avoid broken grammar.',
+          '',
+          'Example 1 (good explanation_my):',
+          '"package.json မှာ \\"type\\": \\"module\\" ဖွင့်ထားလို့ relative import တွေမှာ .js extension မပါရင် NestJS error တက်ပါတယ်။ ./app.service.js လို .js extension ထည့်ရေးပေးပါ။"',
+          '',
+          'Example 2 (good explanation_my):',
+          "\"Order list ခေါ်တဲ့အခါ N+1 query ဖြစ်ပြီး 201 SQL queries run နေလို့ API နှေးနေတာပါ။ Order::with(['items.product', 'customer']) နဲ့ eager loading သုံးပြီး ပြင်လိုက်ပါ။\"",
         ].join('\n'),
       },
       {
@@ -215,6 +228,67 @@ export class BugsService {
     }
 
     return bug;
+  }
+
+  async update(id: number, dto: UpdateBugDto): Promise<PublicBug> {
+    const existing = await this.findOne(id);
+
+    const nextTitle = dto.title?.trim() ?? existing.title;
+    const nextFramework = dto.framework ?? existing.framework;
+    const nextProject =
+      dto.project === undefined ? existing.project : dto.project;
+    const nextErrorLog = dto.errorLog ?? existing.errorLog;
+    const nextSolution = dto.solution ?? existing.solution;
+    const nextNotes = dto.notes === undefined ? existing.notes : dto.notes;
+    const nextRootCause = dto.rootCause ?? existing.rootCause;
+    const nextExplanationMy = dto.explanationMy ?? existing.explanationMy;
+    const nextTags = dto.tags
+      ? dto.tags.map((t) => t.trim().toLowerCase()).filter(Boolean)
+      : existing.tags;
+
+    const needsReembed =
+      dto.title !== undefined ||
+      dto.framework !== undefined ||
+      dto.errorLog !== undefined ||
+      dto.solution !== undefined ||
+      dto.rootCause !== undefined ||
+      dto.tags !== undefined;
+
+    let embedding: number[] | undefined;
+    if (needsReembed) {
+      const embeddingText = buildBugEmbeddingText({
+        analysis: {
+          title: nextTitle,
+          framework: nextFramework as (typeof FRAMEWORKS)[number],
+          root_cause: nextRootCause,
+          tags: nextTags,
+          explanation_my: nextExplanationMy,
+        },
+        errorLog: nextErrorLog,
+        solution: nextSolution,
+      });
+      embedding = await this.ollama.embedText(embeddingText);
+    }
+
+    const [updated] = await this.db
+      .update(bugs)
+      .set({
+        title: nextTitle,
+        framework: nextFramework,
+        project: nextProject,
+        errorLog: nextErrorLog,
+        solution: nextSolution,
+        notes: nextNotes,
+        rootCause: nextRootCause,
+        explanationMy: nextExplanationMy,
+        tags: nextTags,
+        ...(embedding ? { embedding } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(bugs.id, id))
+      .returning(publicBugColumns);
+
+    return updated;
   }
 
   async remove(id: number): Promise<{ deleted: true; id: number }> {

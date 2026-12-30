@@ -4,8 +4,10 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  CheckCircle2,
   Eye,
   EyeOff,
+  Flame,
   Loader2,
   RotateCw,
 } from "lucide-react";
@@ -14,8 +16,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { generateRelearnCards } from "@/lib/api";
+import { formatBugId } from "@/lib/format";
 import { flipCard, revealStagger } from "@/lib/motion";
-import { FRAMEWORKS, type Framework, type RelearnCard } from "@/lib/types";
+import { loadRelearnStats, recordReviewCount } from "@/lib/storage";
+import {
+  FRAMEWORKS,
+  type Framework,
+  type RecallRating,
+  type RelearnCard,
+  type RelearnStats,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const SAMPLE_CARDS: RelearnCard[] = [
@@ -45,6 +55,36 @@ const SAMPLE_CARDS: RelearnCard[] = [
   },
 ];
 
+const RATING_OPTIONS: {
+  rating: RecallRating;
+  label: string;
+  className: string;
+}[] = [
+  {
+    rating: "again",
+    label: "Again",
+    className:
+      "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20",
+  },
+  {
+    rating: "hard",
+    label: "Hard",
+    className:
+      "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20",
+  },
+  {
+    rating: "good",
+    label: "Good",
+    className:
+      "border-verified/40 bg-verified/10 text-verified hover:bg-verified/20",
+  },
+  {
+    rating: "easy",
+    label: "Easy",
+    className: "border-border bg-secondary text-foreground hover:bg-accent",
+  },
+];
+
 export function RelearnDeck() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -55,14 +95,23 @@ export function RelearnDeck() {
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [showHint, setShowHint] = useState(false);
+  const [ratings, setRatings] = useState<Record<number, RecallRating>>({});
+  const [sessionDone, setSessionDone] = useState(false);
+  const [stats, setStats] = useState<RelearnStats>({
+    totalReviews: 0,
+    lastReviewDate: null,
+    streakDays: 0,
+  });
 
   const current = cards[index] ?? null;
 
   useEffect(() => {
     revealStagger(rootRef.current, "[data-reveal]");
+    setStats(loadRelearnStats());
   }, []);
 
   const goToCard = useCallback((nextIndex: number) => {
+    setSessionDone(false);
     setIndex(nextIndex);
     setRevealed(false);
     setShowHint(false);
@@ -74,11 +123,30 @@ export function RelearnDeck() {
     requestAnimationFrame(() => flipCard(cardRef.current));
   }, []);
 
+  function handleRate(rating: RecallRating) {
+    const nextRatings = { ...ratings, [index]: rating };
+    setRatings(nextRatings);
+
+    if (index < cards.length - 1) {
+      goToCard(index + 1);
+    } else {
+      const updated = recordReviewCount(cards.length);
+      setStats(updated);
+      setSessionDone(true);
+    }
+  }
+
+  function handleRestart() {
+    setRatings({});
+    goToCard(0);
+  }
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (
         e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
+        e.target instanceof HTMLTextAreaElement ||
+        sessionDone
       ) {
         return;
       }
@@ -93,7 +161,7 @@ export function RelearnDeck() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [cards.length, current, goToCard, handleToggleReveal, index]);
+  }, [cards.length, current, goToCard, handleToggleReveal, index, sessionDone]);
 
   async function handleGenerate() {
     setLoading(true);
@@ -107,16 +175,35 @@ export function RelearnDeck() {
         return;
       }
       setCards(generated);
+      setRatings({});
       goToCard(0);
       toast.success(`Generated ${generated.length} review cards.`);
     } catch {
-      toast.info("Showing sample deck until review generation is connected.");
+      toast.info("Showing sample deck until the API server is running.");
       setCards(SAMPLE_CARDS);
+      setRatings({});
       goToCard(0);
     } finally {
       setLoading(false);
     }
   }
+
+  const ratingCounts = Object.values(ratings).reduce<
+    Record<RecallRating, number>
+  >(
+    (acc, r) => {
+      acc[r] += 1;
+      return acc;
+    },
+    { again: 0, hard: 0, good: 0, easy: 0 },
+  );
+
+  const confidentPct =
+    cards.length > 0
+      ? Math.round(
+          ((ratingCounts.good + ratingCounts.easy) / cards.length) * 100,
+        )
+      : 0;
 
   return (
     <div ref={rootRef} className="space-y-6">
@@ -132,9 +219,16 @@ export function RelearnDeck() {
             Review past root causes with active recall flashcards.
           </p>
         </div>
-        <span className="hidden text-xs text-muted-foreground sm:inline">
-          Space to flip · Arrows to navigate
-        </span>
+
+        <div className="flex items-center gap-3 text-xs">
+          <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-card px-2.5 py-1 font-mono text-[11px]">
+            <Flame className="h-3.5 w-3.5 text-primary" />
+            {stats.streakDays}d streak
+          </span>
+          <span className="rounded-[4px] border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+            {stats.totalReviews} reviewed
+          </span>
+        </div>
       </header>
 
       <div
@@ -191,7 +285,64 @@ export function RelearnDeck() {
         </Button>
       </div>
 
-      {current ? (
+      {sessionDone ? (
+        <section
+          data-reveal
+          className="space-y-5 rounded-[6px] border border-border bg-card p-6"
+        >
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-6 w-6 text-verified" />
+            <div>
+              <h2 className="text-lg font-semibold">Session complete</h2>
+              <p className="text-xs text-muted-foreground">
+                {confidentPct}% rated Good or Easy across {cards.length} cards
+              </p>
+            </div>
+          </div>
+
+          <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full bg-verified transition-all duration-500"
+              style={{ width: `${confidentPct}%` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {RATING_OPTIONS.map((opt) => (
+              <div
+                key={opt.rating}
+                className="rounded-[4px] border border-border bg-background px-3 py-2.5"
+              >
+                <p className="text-[11px] text-muted-foreground">{opt.label}</p>
+                <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
+                  {ratingCounts[opt.rating]}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleRestart}
+              className="h-8 rounded-[4px] text-xs"
+            >
+              Review Again
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleGenerate}
+              disabled={loading}
+              className="h-8 rounded-[4px] text-xs"
+            >
+              New Session
+            </Button>
+          </div>
+        </section>
+      ) : current ? (
         <div data-reveal className="space-y-4">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
@@ -216,7 +367,7 @@ export function RelearnDeck() {
             <div className="flex items-center justify-between border-b border-border bg-secondary/40 px-4 py-2.5 text-xs">
               <div className="flex items-center gap-2">
                 <span className="font-mono font-semibold text-primary">
-                  BUG-{String(current.bugId).padStart(2, "0")}
+                  {formatBugId(current.bugId)}
                 </span>
                 <span className="text-border">/</span>
                 <span className="capitalize text-muted-foreground">
@@ -268,27 +419,47 @@ export function RelearnDeck() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-secondary/20 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleToggleReveal}
-                  className="h-7 rounded-[4px] text-xs"
-                >
-                  {revealed ? (
-                    <>
-                      <EyeOff className="mr-1.5 h-3.5 w-3.5" />
-                      Hide Answer
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="mr-1.5 h-3.5 w-3.5" />
-                      Reveal Answer
-                    </>
-                  )}
-                </Button>
+              {revealed ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-[11px] text-muted-foreground">
+                    Rate recall:
+                  </span>
+                  {RATING_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.rating}
+                      type="button"
+                      onClick={() => handleRate(opt.rating)}
+                      className={cn(
+                        "rounded-[4px] border px-2.5 py-1 text-xs font-medium transition-colors",
+                        opt.className,
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleToggleReveal}
+                    className="h-7 rounded-[4px] text-xs text-muted-foreground"
+                  >
+                    <EyeOff className="mr-1 h-3 w-3" />
+                    Hide
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleToggleReveal}
+                    className="h-7 rounded-[4px] text-xs"
+                  >
+                    <Eye className="mr-1.5 h-3.5 w-3.5" />
+                    Reveal Answer
+                  </Button>
 
-                {!revealed ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -298,8 +469,8 @@ export function RelearnDeck() {
                   >
                     {showHint ? "Hide Hint" : "Hint"}
                   </Button>
-                ) : null}
-              </div>
+                </div>
+              )}
 
               <div className="flex items-center gap-1.5">
                 <Button
